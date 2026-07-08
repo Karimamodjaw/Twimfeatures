@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cahier de TP — MODJAW™ / TWIM™</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f6;
+  --panel:#ffffff;
+  --ink:#152026;
+  --ink-soft:#5b6b70;
+  --line:#dde3e3;
+  --teal:#0d7c86;
+  --teal-deep:#0a5a62;
+  --teal-wash:#e4f2f2;
+  --amber:#dc8a34;
+  --amber-wash:#fbf0e0;
+  --green:#2f9e63;
+  --green-wash:#e5f5ec;
+  --gray-cell:#c7d0d1;
+  --radius:14px;
+  --shadow: 0 2px 10px rgba(15,40,45,0.06), 0 1px 2px rgba(15,40,45,0.05);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Inter',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+.mono{font-family:'IBM Plex Mono',monospace; letter-spacing:0.02em;}
+
+/* ---------- Layout shell ---------- */
+.app{
+  display:grid;
+  grid-template-columns:300px 1fr;
+  min-height:100vh;
+}
+@media (max-width:880px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{position:relative; height:auto; border-right:none; border-bottom:1px solid var(--line);}
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+  padding:22px 18px 40px;
+}
+.brand{
+  display:flex; flex-direction:column; gap:2px;
+  margin-bottom:6px;
+}
+.brand .eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase;
+  color:var(--teal); font-weight:600;
+}
+.brand h1{
+  font-size:20px; margin:2px 0 0; line-height:1.15; font-weight:700; color:var(--ink);
+}
+.brand .sub{
+  font-size:12.5px; color:var(--ink-soft); margin-top:4px;
+}
+
+.gauge-wrap{
+  margin:18px 0 20px;
+  background:linear-gradient(180deg,#fbfdfd, #f2f6f6);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:14px 14px 12px;
+}
+.gauge-top{
+  display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;
+}
+.gauge-top .label{font-size:11px; text-transform:uppercase; letter-spacing:0.09em; color:var(--ink-soft); font-weight:600;}
+.gauge-top .count{font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; color:var(--teal-deep);}
+.gauge-track{
+  display:flex; gap:3px; height:10px;
+}
+.gauge-seg{
+  flex:1; border-radius:3px; background:var(--gray-cell);
+  transition:background .25s ease;
+}
+.gauge-seg.done{background:var(--green);}
+.gauge-note{font-size:11px; color:var(--ink-soft); margin-top:9px;}
+
+nav.tplist{display:flex; flex-direction:column; gap:16px;}
+.module-block .module-title{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase;
+  color:var(--ink-soft); padding:0 6px; margin-bottom:6px; font-weight:600;
+}
+.tp-item{
+  display:flex; align-items:center; gap:10px;
+  width:100%; text-align:left; border:none; background:transparent;
+  padding:8px 8px; border-radius:9px; cursor:pointer; font-family:inherit;
+  color:var(--ink); font-size:13.5px;
+}
+.tp-item:hover{background:var(--teal-wash);}
+.tp-item.active{background:var(--teal); color:#fff;}
+.tp-item .tp-num{
+  flex:0 0 auto;
+  width:22px; height:22px; border-radius:6px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600;
+  background:var(--gray-cell); color:#fff;
+}
+.tp-item.done .tp-num{background:var(--green);}
+.tp-item.active .tp-num{background:rgba(255,255,255,0.25);}
+.tp-item .tp-name{flex:1; line-height:1.25;}
+.tp-item .tick{flex:0 0 auto; font-size:13px; opacity:0;}
+.tp-item.done .tick{opacity:1; color:var(--green);}
+.tp-item.active.done .tick{color:#fff;}
+
+.side-footer{
+  margin-top:26px; padding-top:16px; border-top:1px solid var(--line);
+  display:flex; flex-direction:column; gap:8px;
+}
+.side-footer button{
+  font-family:'Inter',sans-serif; font-size:12.5px; font-weight:600;
+  border:1px solid var(--line); background:#fff; color:var(--ink-soft);
+  padding:9px 10px; border-radius:9px; cursor:pointer;
+}
+.side-footer button:hover{border-color:var(--teal); color:var(--teal-deep);}
+
+/* ---------- Main ---------- */
+main{padding:36px 44px 80px; max-width:880px;}
+@media (max-width:640px){ main{padding:24px 18px 60px;} }
+
+.view{display:none;}
+.view.active{display:block; animation:fadein .25s ease;}
+@keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+/* Home view */
+.home-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:20px;
+  padding:34px 34px 30px; box-shadow:var(--shadow); margin-bottom:26px;
+  position:relative; overflow:hidden;
+}
+.home-hero::after{
+  content:""; position:absolute; right:-40px; top:-40px; width:180px; height:180px;
+  border-radius:50%; background:radial-gradient(circle at 30% 30%, var(--teal-wash), transparent 70%);
+}
+.home-hero .eyebrow{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--teal); font-weight:600;}
+.home-hero h2{font-size:30px; margin:8px 0 12px; line-height:1.18;}
+.home-hero p{color:var(--ink-soft); font-size:15px; line-height:1.6; max-width:56ch;}
+.mode-note{
+  margin-top:18px; display:flex; gap:10px; align-items:flex-start;
+  background:var(--teal-wash); border-radius:11px; padding:12px 14px; font-size:13px; color:var(--teal-deep);
+}
+.mode-note strong{color:var(--teal-deep);}
+
+.usage-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:26px 0 30px;}
+@media (max-width:640px){.usage-grid{grid-template-columns:1fr;}}
+.usage-card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 16px 15px;}
+.usage-card .k{font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--teal); text-transform:uppercase; letter-spacing:0.08em; font-weight:600;}
+.usage-card p{font-size:13px; color:var(--ink-soft); margin:8px 0 0; line-height:1.5;}
+
+.modules-overview{display:flex; flex-direction:column; gap:10px;}
+.module-row{
+  display:flex; align-items:center; gap:14px;
+  background:var(--panel); border:1px solid var(--line); border-radius:13px;
+  padding:14px 16px; cursor:pointer;
+}
+.module-row:hover{border-color:var(--teal);}
+.module-row .m-title{flex:1;}
+.module-row .m-title .name{font-weight:600; font-size:14.5px;}
+.module-row .m-title .count{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+.module-row .m-gauge{width:90px; height:8px; border-radius:4px; background:var(--gray-cell); overflow:hidden; flex:0 0 auto;}
+.module-row .m-gauge > div{height:100%; background:var(--green);}
+.module-row .m-arrow{color:var(--teal); font-size:16px;}
+
+/* TP detail view */
+.tp-header{margin-bottom:22px;}
+.tp-header .crumbs{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px;}
+.tp-header h2{font-size:26px; margin:0 0 14px; line-height:1.2;}
+.badges{display:flex; gap:8px; flex-wrap:wrap;}
+.badge{
+  font-family:'IBM Plex Mono',monospace; font-size:11.5px; font-weight:600;
+  padding:5px 11px; border-radius:20px; display:inline-flex; align-items:center; gap:6px;
+}
+.badge.duree{background:var(--teal-wash); color:var(--teal-deep);}
+.badge.niveau-debutant{background:var(--green-wash); color:#227a4c;}
+.badge.niveau-intermediaire{background:var(--amber-wash); color:#a8631a;}
+.badge.niveau-avance{background:#fde7e7; color:#b6392f;}
+
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:16px;
+  padding:22px 24px; margin-bottom:18px; box-shadow:var(--shadow);
+}
+.card h3{
+  font-size:12px; text-transform:uppercase; letter-spacing:0.09em; color:var(--teal-deep);
+  margin:0 0 14px; font-weight:700; display:flex; align-items:center; gap:8px;
+}
+.card h3::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--teal); display:inline-block;}
+.objectif-card p{font-size:15.5px; line-height:1.65; margin:0; color:var(--ink);}
+
+ul.prereq{margin:0; padding-left:0; list-style:none;}
+ul.prereq li{position:relative; padding-left:22px; margin-bottom:8px; font-size:14px; color:var(--ink); line-height:1.5;}
+ul.prereq li::before{content:"—"; position:absolute; left:0; color:var(--teal);}
+
+ol.etapes{margin:0; padding:0; list-style:none; counter-reset:step;}
+ol.etapes li{
+  counter-increment:step;
+  position:relative; padding:10px 0 10px 42px; font-size:14.5px; line-height:1.6;
+  border-bottom:1px solid var(--line);
+}
+ol.etapes li:last-child{border-bottom:none; padding-bottom:0;}
+ol.etapes li:first-child{padding-top:0;}
+ol.etapes li::before{
+  content: counter(step);
+  position:absolute; left:0; top:9px;
+  width:26px; height:26px; border-radius:8px;
+  background:var(--teal-wash); color:var(--teal-deep);
+  font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+}
+
+.vigilance-card{background:var(--amber-wash); border:1px solid #f0d4ab;}
+.vigilance-card h3{color:#a8631a;}
+.vigilance-card h3::before{background:var(--amber);}
+.vigilance-list{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:10px;}
+.vigilance-list li{font-size:14px; line-height:1.55; color:#6e4415; position:relative; padding-left:20px;}
+.vigilance-list li::before{content:"⚠"; position:absolute; left:0; top:0; font-size:12px;}
+
+.autoeval-card{border-color:var(--line);}
+.checklist{display:flex; flex-direction:column; gap:2px;}
+.check-row{
+  display:flex; align-items:flex-start; gap:12px;
+  padding:11px 10px; border-radius:10px; cursor:pointer;
+  transition:background .15s ease;
+}
+.check-row:hover{background:var(--teal-wash);}
+.check-row input{display:none;}
+.checkbox-vis{
+  flex:0 0 auto; width:21px; height:21px; margin-top:1px; border-radius:6px;
+  border:2px solid var(--line); background:#fff;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .15s ease;
+}
+.checkbox-vis svg{width:12px; height:12px; opacity:0; transform:scale(.6); transition:all .15s ease;}
+.check-row input:checked + .checkbox-vis{background:var(--green); border-color:var(--green);}
+.check-row input:checked + .checkbox-vis svg{opacity:1; transform:scale(1);}
+.check-row .txt{font-size:14.5px; line-height:1.5; color:var(--ink);}
+.check-row input:checked ~ .txt{color:var(--ink-soft); text-decoration:line-through; text-decoration-color:var(--green); text-decoration-thickness:1.5px;}
+
+.tp-complete-banner{
+  margin-top:4px; display:flex; align-items:center; gap:10px;
+  background:var(--green-wash); color:#227a4c; border-radius:12px;
+  padding:12px 16px; font-size:13.5px; font-weight:600;
+}
+
+.nav-buttons{display:flex; justify-content:space-between; margin-top:28px; gap:12px;}
+.nav-buttons button{
+  font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
+  border:1px solid var(--line); background:#fff; color:var(--ink);
+  padding:11px 18px; border-radius:11px; cursor:pointer;
+  display:flex; align-items:center; gap:8px;
+}
+.nav-buttons button:hover{border-color:var(--teal); color:var(--teal-deep);}
+.nav-buttons button:disabled{opacity:0.35; cursor:default;}
+.nav-buttons button:disabled:hover{border-color:var(--line); color:var(--ink);}
+
+/* Synthesis view */
+.synth-table{width:100%; border-collapse:collapse; background:var(--panel); border-radius:14px; overflow:hidden; border:1px solid var(--line); box-shadow:var(--shadow);}
+.synth-table th{
+  text-align:left; font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase;
+  letter-spacing:0.08em; color:var(--ink-soft); background:#f0f4f4; padding:12px 16px; font-weight:600;
+}
+.synth-table td{padding:12px 16px; font-size:13.5px; border-top:1px solid var(--line); vertical-align:middle;}
+.synth-table tr:hover td{background:var(--teal-wash);}
+.synth-table td.num{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); width:36px;}
+.synth-table td.stat{text-align:center; width:60px;}
+.stat-pill{
+  display:inline-flex; width:24px; height:24px; border-radius:50%; align-items:center; justify-content:center;
+  background:var(--gray-cell);
+}
+.stat-pill.done{background:var(--green);}
+.synth-table tr.clickable{cursor:pointer;}
+
+.signoff{margin-top:24px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px 24px;}
+.signoff .row{display:flex; gap:24px; flex-wrap:wrap; margin-top:14px;}
+.signoff label{font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.06em; font-weight:600; display:block; margin-bottom:6px;}
+.signoff input[type=text]{
+  border:none; border-bottom:1.5px solid var(--line); background:transparent;
+  font-family:'Inter',sans-serif; font-size:14px; padding:4px 2px; min-width:220px; color:var(--ink);
+}
+.signoff input[type=text]:focus{outline:none; border-bottom-color:var(--teal);}
+
+.footer-mark{margin-top:40px; font-size:11.5px; color:var(--ink-soft); text-align:center; font-family:'IBM Plex Mono',monospace; letter-spacing:0.04em;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="eyebrow">Cahier de travaux pratiques</span>
+      <h1>MODJAW™ / TWIM™</h1>
+      <span class="sub">Guide pas à pas des fonctionnalités du logiciel</span>
+    </div>
+
+    <div class="gauge-wrap">
+      <div class="gauge-top">
+        <span class="label">Progression</span>
+        <span class="count mono" id="globalCount">0 / 21</span>
+      </div>
+      <div class="gauge-track" id="globalGauge"></div>
+      <div class="gauge-note">Un TP est validé quand toutes ses cases d'auto-évaluation sont cochées.</div>
+    </div>
+
+    <nav class="tplist" id="tplist"></nav>
+
+    <div class="side-footer">
+      <button id="btnHome">🏠 Accueil</button>
+      <button id="btnSynth">📋 Fiche de suivi global</button>
+      <button id="btnReset">↺ Réinitialiser ma progression</button>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- HOME VIEW -->
+    <section class="view" id="view-home">
+      <div class="home-hero">
+        <span class="eyebrow">Mode d'emploi de ce cahier</span>
+        <h2>Progressez module par module jusqu'à l'autonomie complète sur TWIM.</h2>
+        <p>Ce cahier de travaux pratiques (TP) est conçu pour être utilisé pendant et après la formation MODJAW / TWIM. Il couvre l'ensemble des fonctionnalités du logiciel, module par module, et vous permet de progresser à votre rythme jusqu'à une utilisation autonome.</p>
+        <p style="margin-top:10px;">Nous vous conseillons de reproduire chaque étape directement sur le logiciel, si possible sur un cas patient de démonstration, plutôt que de vous contenter d'une lecture passive. N'hésitez pas à répéter un TP plusieurs fois : c'est la répétition qui construit l'autonomie.</p>
+        <div class="mode-note">
+          💡&nbsp; <span><strong>Cochez les cases d'auto-évaluation</strong> au fur et à mesure : la fiche de synthèse en fin de cahier reprend l'ensemble des 21 TP pour un suivi global de votre progression. Votre progression est sauvegardée automatiquement sur cet appareil.</span>
+        </div>
+      </div>
+
+      <div class="usage-grid">
+        <div class="usage-card"><div class="k">Objectif</div><p>Ce que vous devez savoir faire à la fin du TP.</p></div>
+        <div class="usage-card"><div class="k">Étapes à suivre</div><p>La marche à suivre détaillée, dans l'ordre.</p></div>
+        <div class="usage-card"><div class="k">Auto-évaluation</div><p>Une liste à cocher pour vérifier votre autonomie.</p></div>
+      </div>
+
+      <h3 style="font-size:13px; text-transform:uppercase; letter-spacing:0.08em; color:var(--ink-soft); margin-bottom:12px;">Modules de formation</h3>
+      <div class="modules-overview" id="modulesOverview"></div>
+    </section>
+
+    <!-- TP VIEW -->
+    <section class="view" id="view-tp">
+      <div class="tp-header">
+        <div class="crumbs" id="tpCrumb"></div>
+        <h2 id="tpTitle"></h2>
+        <div class="badges" id="tpBadges"></div>
+      </div>
+
+      <div class="card objectif-card">
+        <h3>Objectif</h3>
+        <p id="tpObjectif"></p>
+      </div>
+
+      <div class="card">
+        <h3>Pré-requis</h3>
+        <ul class="prereq" id="tpPrereq"></ul>
+      </div>
+
+      <div class="card">
+        <h3>Étapes à suivre</h3>
+        <ol class="etapes" id="tpEtapes"></ol>
+      </div>
+
+      <div class="card vigilance-card" id="tpVigilanceCard">
+        <h3>Points de vigilance</h3>
+        <ul class="vigilance-list" id="tpVigilance"></ul>
+      </div>
+
+      <div class="card autoeval-card">
+        <h3>Auto-évaluation — je suis capable de :</h3>
+        <div class="checklist" id="tpChecklist"></div>
+        <div class="tp-complete-banner" id="tpBanner" style="display:none;">✓ TP validé — toutes les compétences sont acquises.</div>
+      </div>
+
+      <div class="nav-buttons">
+        <button id="btnPrev">← TP précédent</button>
+        <button id="btnNext">TP suivant →</button>
+      </div>
+    </section>
+
+    <!-- SYNTHESIS VIEW -->
+    <section class="view" id="view-synth">
+      <div class="tp-header">
+        <div class="crumbs">Bilan de formation</div>
+        <h2>Fiche de suivi global de la formation</h2>
+        <p style="color:var(--ink-soft); font-size:14px; max-width:60ch; margin-top:6px;">Utilisez cette fiche pour suivre votre progression sur l'ensemble des travaux pratiques du cahier. Elle peut être complétée avec votre formateur en fin de session.</p>
+      </div>
+
+      <table class="synth-table">
+        <thead><tr><th>TP</th><th>Fonctionnalité</th><th style="text-align:center;">Validé</th></tr></thead>
+        <tbody id="synthBody"></tbody>
+      </table>
+
+      <div class="signoff">
+        <div class="row">
+          <div>
+            <label>Nom du praticien</label>
+            <input type="text" id="signName" placeholder="…">
+          </div>
+          <div>
+            <label>Date de fin de formation</label>
+            <input type="text" id="signDate" placeholder="jj/mm/aaaa">
+          </div>
+          <div>
+            <label>Signature du formateur</label>
+            <input type="text" id="signTrainer" placeholder="…">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-mark">Cahier de travaux pratiques — Formation MODJAW™ / TWIM™</div>
+  </main>
+</div>
+
+<script>
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 12.5L9.5 18L20 6" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const MODULES = [
+{
+  name:"Prise en main du logiciel",
+  tps:[
+    {
+      id:1, title:"Se connecter au logiciel TWIM", duree:"10 min", niveau:"Débutant",
+      objectif:"Être capable d'ouvrir le logiciel TWIM, de se connecter avec ses identifiants et de gérer les cas particuliers (mot de passe oublié, création de compte).",
+      prerequis:["Le logiciel TWIM est installé sur le poste","Vous disposez d'un identifiant et d'un mot de passe MODJAW (ou vous devez en créer un)"],
+      etapes:[
+        "Lancer le logiciel TWIM depuis le bureau ou le menu Démarrer.",
+        "Sur la fenêtre de connexion, repérer les deux boutons en haut de la fenêtre : réduire la fenêtre et quitter le logiciel.",
+        "Cliquer dans le champ « Login » et saisir votre identifiant.",
+        "Cliquer dans le champ « Password » et saisir votre mot de passe.",
+        "Maintenir l'icône « œil » enfoncée pour afficher temporairement le mot de passe saisi et vérifier qu'il est correct.",
+        "Si un champ contient une erreur de saisie, utiliser l'icône « Effacer » pour le vider et le ressaisir.",
+        "Cliquer sur « Sign in » pour valider la connexion.",
+        "Si vous ne possédez pas encore de compte, cliquer sur « Register » et suivre la procédure de création de compte.",
+        "En cas d'oubli du mot de passe, cliquer sur « Forgot password », renseigner votre email puis suivre les instructions reçues pour le réinitialiser."
+      ],
+      vigilance:[
+        "Ne partagez jamais votre mot de passe : chaque praticien doit disposer de son propre compte pour assurer la traçabilité des consultations.",
+        "Si la connexion échoue plusieurs fois de suite, vérifiez votre connexion internet avant de contacter le support."
+      ],
+      autoeval:["Je sais lancer le logiciel TWIM","Je sais saisir mes identifiants et me connecter","Je sais vérifier mon mot de passe avant validation","Je sais réinitialiser un mot de passe oublié"]
+    },
+    {
+      id:2, title:"Découvrir la page d'accueil et les préférences", duree:"15 min", niveau:"Débutant",
+      objectif:"Identifier les trois sections de la page d'accueil et savoir configurer les préférences générales du logiciel.",
+      prerequis:["Être connecté à TWIM"],
+      etapes:[
+        "Repérer les trois sections de la page d'accueil : la barre d'outils (section 1), la liste des patients (section 2) et le module « dossier patient » (section 3).",
+        "Dans la section 1, cliquer sur l'icône de paramètres pour accéder aux Préférences, à la page « About » et à la déconnexion (Logout).",
+        "Dans les Préférences, cliquer sur l'option dédiée pour modifier votre mot de passe.",
+        "Repérer la rubrique donnant les coordonnées du support MODJAW (numéro de téléphone et email) en cas de besoin.",
+        "Choisir ou modifier la langue d'affichage du logiciel.",
+        "Choisir le dossier d'export par défaut (vidéos, photos) sur votre ordinateur.",
+        "Ouvrir la page « About » pour consulter l'adresse et le site web de MODJAW, les informations matérielles ainsi que la version logicielle et le manuel utilisateur."
+      ],
+      vigilance:[
+        "Configurez le dossier d'export dès la première utilisation : cela évite de perdre du temps à chercher vos fichiers exportés par la suite.",
+        "Notez la version logicielle affichée dans « About » avant de contacter le support : elle est systématiquement demandée."
+      ],
+      autoeval:["Je sais identifier les 3 sections de la page d'accueil","Je sais accéder aux Préférences","Je sais changer la langue et le dossier d'export","Je sais retrouver les coordonnées du support MODJAW"]
+    }
+  ]
+},
+{
+  name:"Gestion du dossier patient",
+  tps:[
+    {
+      id:3, title:"Créer, rechercher et organiser les dossiers patients", duree:"15 min", niveau:"Débutant",
+      objectif:"Savoir créer un nouveau dossier patient, importer une consultation existante et organiser la liste des patients.",
+      prerequis:["Être sur la page d'accueil, section 2"],
+      etapes:[
+        "Cliquer sur le bouton « + » pour créer un nouveau dossier patient.",
+        "Pour importer la consultation d'un patient déjà suivi par un autre utilisateur MODJAW, utiliser la fonction d'import de fichier .MOD.",
+        "Utiliser la barre de recherche pour retrouver la consultation d'un patient précis.",
+        "Activer le tri par ordre alphabétique pour classer les patients.",
+        "Activer le classement chronologique pour trier les consultations par date.",
+        "Utiliser le filtre par plan de traitement pour n'afficher que les patients concernés par un protocole donné.",
+        "Si nécessaire, activer l'anonymisation du dossier patient avant tout partage externe des données."
+      ],
+      vigilance:["Anonymisez systématiquement un dossier avant de l'envoyer à un tiers (laboratoire, congrès, publication)."],
+      autoeval:["Je sais créer un nouveau dossier patient","Je sais importer un fichier .MOD","Je sais rechercher et trier les dossiers patients","Je sais anonymiser un dossier patient"]
+    },
+    {
+      id:4, title:"Créer une nouvelle fiche patient", duree:"10 min", niveau:"Débutant",
+      objectif:"Renseigner correctement une nouvelle fiche patient et choisir le type de consultation.",
+      prerequis:["Avoir cliqué sur « + Nouveau patient »"],
+      etapes:[
+        "Renseigner le nom du patient (champ obligatoire, indiqué en rouge).",
+        "Renseigner le prénom du patient (champ obligatoire, indiqué en rouge).",
+        "Renseigner la date de naissance du patient (champ obligatoire, indiqué en rouge).",
+        "Cocher la case de consentement du patient (obligatoire, indiquée en rouge).",
+        "Cliquer sur le bouton « + » pour choisir le type de consultation à créer.",
+        "Valider la création de la fiche patient."
+      ],
+      vigilance:["Sans le consentement coché et les 4 champs obligatoires remplis, la fiche patient ne peut pas être créée : vérifiez-les avant de valider."],
+      autoeval:["Je connais les 4 champs obligatoires d'une fiche patient","Je sais choisir le type de consultation à la création"]
+    },
+    {
+      id:5, title:"Importer les données dans le dossier patient complet", duree:"20 min", niveau:"Intermédiaire",
+      objectif:"Importer l'ensemble des données nécessaires à une consultation complète (scans, CBCT, portrait, face scan) et basculer entre les modes d'enregistrement et de relecture.",
+      prerequis:["Une fiche patient a été créée"],
+      etapes:[
+        "Dans la section « Scans initiaux », importer les scans maxillaire et mandibulaire initiaux du patient.",
+        "Si besoin, importer jusqu'à deux scans maxillaires et deux scans mandibulaires supplémentaires dans la section « Scans additionnels ».",
+        "Dans la section CBCT, importer l'examen CBCT du patient.",
+        "Dans la section « Portrait et face scan », importer le portrait et/ou le face scan du patient.",
+        "Pour enregistrer une nouvelle consultation, basculer en « RECORD MODE ».",
+        "Pour consulter ou revoir une consultation déjà enregistrée, basculer en « REPLAY MODE » et lancer la relecture de la consultation."
+      ],
+      vigilance:["Vérifiez la qualité des scans importés avant de lancer un enregistrement : un scan de mauvaise qualité impactera tous les calculs automatiques réalisés ensuite (axes, angles, occlucurve)."],
+      autoeval:["Je sais importer les scans initiaux et additionnels","Je sais importer un CBCT","Je sais importer un portrait / face scan","Je sais différencier RECORD MODE et REPLAY MODE"]
+    }
+  ]
+},
+{
+  name:"Barre d'outils et raccourcis",
+  tps:[
+    {
+      id:6, title:"Identifier les raccourcis et outils de la barre d'outils", duree:"10 min", niveau:"Débutant",
+      objectif:"Reconnaître les icônes principales de la barre d'outils et savoir à quoi elles servent.",
+      prerequis:["Être dans une consultation patient"],
+      etapes:[
+        "Repérer l'icône donnant accès aux Préférences, à « About » et à la déconnexion (Logout).",
+        "Repérer l'icône permettant de revenir directement à la page d'accueil.",
+        "Repérer l'icône permettant d'anonymiser le dossier patient en cours.",
+        "Repérer l'icône permettant de basculer en mode Replay.",
+        "Repérer l'icône « Cloud » permettant l'accès aux fonctions en ligne.",
+        "Repérer l'icône permettant d'ouvrir directement le mouvement sélectionné dans SPHERE.",
+        "Repérer l'icône permettant d'effectuer une demande d'analyse TWIMFIT."
+      ],
+      vigilance:["Passez la souris sur chaque icône sans cliquer : une info-bulle rappelle sa fonction si vous avez un doute."],
+      autoeval:["Je sais nommer au moins 5 icônes de la barre d'outils","Je sais retourner à la page d'accueil depuis une consultation"]
+    },
+    {
+      id:7, title:"Utiliser les raccourcis gauche, droite et centraux de l'écran", duree:"20 min", niveau:"Intermédiaire",
+      objectif:"Maîtriser l'ensemble des raccourcis situés autour de la fenêtre 3D pour affiner l'affichage et l'analyse.",
+      prerequis:["Être dans une consultation avec des modèles 3D chargés"],
+      etapes:[
+        "À gauche de l'écran, activer/désactiver successivement : l'affichage général, la visualisation des contacts, la sphère de Monson, la surface fonctionnelle générée (FGS), l'articulateur virtuel, le décalage OVD et le mode sombre/clair.",
+        "À droite de l'écran, utiliser le visualiseur de trajectoires et la sélection de plan, puis activer la vue en coupe (Cut view).",
+        "Au centre de l'écran, basculer entre la vue des scans, la vue axiale des modèles supérieur et inférieur, et la vue frontale.",
+        "Ouvrir le dossier des enregistrements d'écran, puis tester le lanceur de l'enregistreur d'écran et celui de la capture d'écran.",
+        "Activer la vue partagée (Split view) pour comparer deux consultations.",
+        "Ajuster l'orientation et l'inclinaison de la vue, repositionner une coupe en 3D.",
+        "Utiliser les outils de mesure de distance et d'angle, puis le zoom avant/arrière."
+      ],
+      vigilance:["Procédez zone par zone (gauche, droite, centre) plutôt que de chercher à tout mémoriser d'un coup : la répétition sur un vrai cas fixera les automatismes plus vite."],
+      autoeval:["Je sais activer/désactiver les outils de gauche (contacts, FGS, articulateur...)","Je sais utiliser la vue en coupe","Je sais changer de vue au centre de l'écran (scans, axiale, frontale)","Je sais mesurer une distance et un angle"]
+    }
+  ]
+},
+{
+  name:"Module ACCESS",
+  tps:[
+    {
+      id:8, title:"Manipuler les outils du module ACCESS", duree:"25 min", niveau:"Intermédiaire",
+      objectif:"Utiliser les fonctions du module ACCESS pour analyser les modèles, les axes et les mouvements du patient.",
+      prerequis:["Une consultation avec des modèles 3D et des mouvements enregistrés est ouverte"],
+      etapes:[
+        "Définir les limites de bordure du mouvement à analyser.",
+        "Afficher ou rendre transparents les modèles 3D pour mieux visualiser les contacts.",
+        "Repérer les points extra-oraux acquis (tiare, points condyliens) et le point inter-incisif.",
+        "Afficher l'axe arbitraire, calculé à partir des points condyliens acquis.",
+        "Afficher le plan de Camper.",
+        "Afficher le plan axio-orbitaire et le plan sagittal.",
+        "Basculer entre l'affichage du parcours complet et du parcours partiel du mouvement.",
+        "Basculer entre les modèles STL (sans couleur) et PLY (avec couleur).",
+        "Repositionner le point inter-incisif pour qu'il suive le mouvement dans les 3 plans de l'espace.",
+        "Ouvrir la fonction d'évaluation de l'occlusion (bite evaluation).",
+        "Rogner (« crop ») un mouvement puis générer la surface fonctionnelle générée (FGS) à partir de ce mouvement.",
+        "Basculer entre l'axe arbitraire et l'axe optimisé calculé automatiquement."
+      ],
+      vigilance:["Travaillez toujours axe par axe : commencez par l'axe arbitraire avant de comparer avec l'axe optimisé, afin de bien comprendre l'écart entre les deux."],
+      autoeval:["Je sais afficher les différents plans (Camper, axio-orbitaire, sagittal)","Je sais basculer entre STL et PLY","Je sais générer une surface fonctionnelle générée (FGS)","Je sais basculer entre axe arbitraire et axe optimisé"]
+    },
+    {
+      id:9, title:"Analyser les contacts et l'occlucurve", duree:"15 min", niveau:"Intermédiaire",
+      objectif:"Visualiser les zones de contact entre les arcades et ajuster la courbe d'occlusion (occlucurve).",
+      prerequis:["Être dans le module ACCESS avec les deux arcades chargées"],
+      etapes:[
+        "Activer l'affichage des contacts sur le modèle sélectionné : les zones de proximité et de contact entre les deux arcades s'affichent alors par un code couleur selon la distance entre les modèles.",
+        "Activer l'affichage de l'occlucurve.",
+        "Sélectionner un nouveau point de référence pour modifier la position de l'occlucurve.",
+        "Utiliser les curseurs prévus pour ajuster l'occlucurve.",
+        "Valider la nouvelle position de la courbe occlusale."
+      ],
+      vigilance:["Le code couleur des contacts va généralement du vert (contact) au rouge/absence de couleur (éloignement) : vérifiez la légende affichée à l'écran, elle peut varier selon le paramétrage."],
+      autoeval:["Je sais activer la carte de contacts entre les arcades","Je sais afficher et ajuster l'occlucurve"]
+    }
+  ]
+},
+{
+  name:"Module ADVANCED",
+  tps:[
+    {
+      id:10, title:"Importer un CBCT et comprendre les différents axes", duree:"20 min", niveau:"Avancé",
+      objectif:"Importer correctement un examen CBCT et distinguer les trois axes utilisés par TWIM (arbitraire, optimisé, charnière).",
+      prerequis:["Un examen CBCT du patient est disponible"],
+      etapes:[
+        "Avant l'import, convertir le fichier CBCT du format DICOM vers un fichier STL segmenté.",
+        "Importer le fichier STL segmenté dans TWIM et vérifier l'affichage des contacts sur le CBCT.",
+        "Afficher l'axe arbitraire, généré à partir de l'acquisition des points condyliens extra-oraux (CD).",
+        "Afficher l'axe optimisé, calculé automatiquement par le logiciel.",
+        "Enregistrer un mouvement de rotation pure et reproductible des condyles afin que TWIM détermine l'axe charnière.",
+        "Consulter les pentes condyliennes et les angles de Bennett, calculés automatiquement dès qu'un ensemble de mouvements a été enregistré.",
+        "Si besoin, réinitialiser en un clic les valeurs de pente condylienne et d'angle de Bennett."
+      ],
+      vigilance:["Il n'existe qu'un seul jeu de valeurs déterminantes postérieures par consultation : si vous ré-enregistrez les mouvements, les anciennes valeurs seront remplacées."],
+      autoeval:["Je sais préparer et importer un CBCT (DICOM vers STL segmenté)","Je sais différencier axe arbitraire, axe optimisé et axe charnière","Je sais lire les pentes condyliennes et les angles de Bennett"]
+    },
+    {
+      id:11, title:"Calculer l'angle de Balkwill", duree:"10 min", niveau:"Avancé",
+      objectif:"Localiser les points anatomiques nécessaires au calcul de l'angle de Balkwill et interpréter le résultat.",
+      prerequis:["L'axe arbitraire ou l'axe charnière est déterminé"],
+      etapes:[
+        "Localiser le point situé au centre des cuspides disto-vestibulaires des premières molaires mandibulaires, à droite et à gauche.",
+        "Laisser TWIM calculer et afficher automatiquement l'angle de Balkwill à partir de ces points anatomiques et du plan de Bonwill.",
+        "Comparer l'angle de Balkwill (angle entre le plan d'occlusion et le plan de Bonwill) avec les valeurs de référence attendues.",
+        "Rappeler que le plan de Bonwill correspond à la distance moyenne entre les condyles et les points inter-incisifs."
+      ],
+      vigilance:["Un angle de Balkwill très éloigné des valeurs usuelles doit amener à vérifier la qualité des points cliqués avant de conclure à une anomalie clinique."],
+      autoeval:["Je sais localiser les points nécessaires au calcul de l'angle de Balkwill","Je sais expliquer la différence entre plan d'occlusion et plan de Bonwill"]
+    },
+    {
+      id:12, title:"Simuler une nouvelle position mandibulaire avec le JPS", duree:"25 min", niveau:"Avancé",
+      objectif:"Utiliser le Joint Position Simulator (JPS) pour tester et enregistrer une nouvelle position mandibulaire.",
+      prerequis:["Un axe (arbitraire, optimisé ou charnière) est calculé pour la consultation"],
+      etapes:[
+        "Ouvrir le module JPS et repérer ses trois sous-sections : A (déplacement des condyles), B (contrôles et export) et C (graphes).",
+        "Dans la section A, déplacer le condyle gauche et/ou droit sur les 3 plans de l'espace.",
+        "Utiliser les contrôles de sauvegarde pour enregistrer la nouvelle position mandibulaire testée (avec options de suppression et d'affichage).",
+        "Consulter les informations affichées sur la position mandibulaire sauvegardée.",
+        "Dans la section B, sélectionner les mouvements à afficher sur les graphes.",
+        "Utiliser la commande fermer/ouvrir pour faire pivoter la mandibule autour de l'axe formé par les condyles déplacés.",
+        "Si besoin, réinitialiser le déplacement des condyles pour revenir à l'état initial de la fonction.",
+        "Sauvegarder la nouvelle position mandibulaire retenue.",
+        "Exporter la position mandibulaire (sauvegardée ou actuelle) pour l'utiliser dans un autre logiciel.",
+        "Dans la section C, lire les graphes en vous appuyant sur le code couleur : orange pour la position condylienne de référence, bleu pour la position actuelle, vert pour la position sauvegardée."
+      ],
+      vigilance:["Testez toujours plusieurs positions avant de sauvegarder : le bouton de réinitialisation vous permet de recommencer librement sans risque."],
+      autoeval:["Je sais déplacer un condyle dans les 3 plans de l'espace","Je sais sauvegarder et exporter une nouvelle position mandibulaire","Je sais interpréter le code couleur des graphes du JPS"]
+    },
+    {
+      id:13, title:"Réaliser une axiographie", duree:"15 min", niveau:"Avancé",
+      objectif:"Afficher et analyser le tracé du parcours de mouvement d'un point donné selon le plan choisi.",
+      prerequis:["Un mouvement du patient est enregistré"],
+      etapes:[
+        "Choisir le point à tracer : condyle droit, condyle gauche, point inter-incisif ou point de coupe.",
+        "Choisir le plan d'affichage : axial, sagittal ou frontal.",
+        "Afficher le tracé du parcours de mouvement correspondant.",
+        "Utiliser le zoom avant/arrière pour affiner la lecture du tracé.",
+        "Mesurer une distance ou un angle directement sur le tracé.",
+        "Sélectionner un point précis sur le tracé pour l'analyser.",
+        "Réinitialiser l'affichage du graphe si besoin pour repartir d'une vue neutre."
+      ],
+      vigilance:["Comparez systématiquement le tracé droit et le tracé gauche : une asymétrie marquée est souvent le premier signe à documenter."],
+      autoeval:["Je sais choisir un point et un plan pour l'axiographie","Je sais mesurer une distance et un angle sur un tracé","Je sais réinitialiser l'affichage du graphe"]
+    }
+  ]
+},
+{
+  name:"Module AESTHETIC",
+  tps:[
+    {
+      id:14, title:"Importer et paramétrer portrait et face scan", duree:"20 min", niveau:"Intermédiaire",
+      objectif:"Importer un portrait et un face scan, les recaler et afficher les proportions du visage.",
+      prerequis:["Le dossier patient est ouvert"],
+      etapes:[
+        "Importer le portrait du patient dans le module AESTHETIC.",
+        "Paramétrer l'affichage conjoint des modèles 3D et du portrait.",
+        "Importer un face scan du patient.",
+        "Faire correspondre (matcher) le face scan importé avec les modèles et le portrait.",
+        "Ajuster l'orientation et l'alignement du face scan si nécessaire.",
+        "Localiser le point au milieu du front et le point au milieu du menton pour obtenir automatiquement les proportions du visage.",
+        "Afficher le plan esthétique."
+      ],
+      vigilance:["Un mauvais recalage du face scan fausse directement les proportions calculées : vérifiez l'alignement avant de continuer."],
+      autoeval:["Je sais importer un portrait et un face scan","Je sais recaler un face scan sur les modèles","Je sais afficher les proportions du visage"]
+    },
+    {
+      id:15, title:"Exploiter le plan esthétique et l'OVD Shift", duree:"15 min", niveau:"Avancé",
+      objectif:"Exporter le plan esthétique vers le laboratoire et fixer une nouvelle position mandibulaire à l'aide de l'OVD Shift.",
+      prerequis:["Le plan esthétique est affiché"],
+      etapes:[
+        "Vérifier l'affichage du plan esthétique sur les modèles.",
+        "Exporter le plan esthétique afin de le transmettre au laboratoire dentaire.",
+        "Pour fixer une nouvelle position mandibulaire selon le mouvement sélectionné, utiliser l'option « Current position ».",
+        "Pour fixer une nouvelle position mandibulaire selon l'axe charnière ou l'axe arbitraire, utiliser l'option « Rotate around axis ».",
+        "Comparer visuellement la position obtenue en « Current position » et en « Rotated around axis » avant de valider votre choix clinique."
+      ],
+      vigilance:["Documentez toujours l'option choisie (Current position ou Rotate around axis) dans vos notes de cas : cela facilite l'échange avec le laboratoire."],
+      autoeval:["Je sais exporter un plan esthétique vers le laboratoire","Je sais utiliser l'OVD Shift en Current position et en Rotate around axis"]
+    }
+  ]
+},
+{
+  name:"Contrôle du mouvement et export",
+  tps:[
+    {
+      id:16, title:"Piloter la lecture d'un mouvement enregistré", duree:"15 min", niveau:"Intermédiaire",
+      objectif:"Naviguer précisément dans un enregistrement cinématique et en extraire le cycle utile.",
+      prerequis:["Un mouvement (kinematic) est enregistré dans la consultation"],
+      etapes:[
+        "Sélectionner le kinematic à analyser dans la liste, le renommer si besoin ou le supprimer s'il n'est pas exploitable.",
+        "Définir la fenêtre temporelle du mouvement à analyser.",
+        "Utiliser les commandes « Frame -1 » et « Frame +1 » pour avancer ou reculer image par image (50 à 120 images par seconde selon la caméra).",
+        "Utiliser Lecture/Pause pour visionner le mouvement en continu.",
+        "Ajuster la vitesse de lecture à l'aide des commandes d'augmentation/diminution de vitesse.",
+        "Rogner (« crop ») le cycle sélectionné du kinematic pour ne conserver que la portion utile."
+      ],
+      vigilance:["Rognez le mouvement avant de l'exporter ou de le partager : cela réduit le poids du fichier et facilite sa lecture par vos correspondants."],
+      autoeval:["Je sais naviguer image par image dans un enregistrement","Je sais rogner le cycle utile d'un kinematic"]
+    },
+    {
+      id:17, title:"Exporter les données d'une consultation", duree:"15 min", niveau:"Intermédiaire",
+      objectif:"Choisir et utiliser le bon mode d'export selon le destinataire et l'usage prévu.",
+      prerequis:["La consultation à exporter est ouverte"],
+      etapes:[
+        "Pour un export local sur l'ordinateur, utiliser « Save file ».",
+        "Pour partager les fichiers par email ou lien de téléchargement, utiliser « Transfer files ».",
+        "Pour ajouter un participant à la consultation directement sur SPHERE, utiliser « Collaborate on Sphere ».",
+        "Pour demander une analyse TWIMFIT, utiliser l'option dédiée du menu export.",
+        "Pour exporter la consultation MODJAW complète, utiliser « MODJAW export (.mod) ».",
+        "Pour un export destiné à un logiciel de CAO, utiliser « CAD export (.xml) » : il est possible de sélectionner un ou plusieurs fichiers, seules les sous-parties de cinématique sélectionnées à l'écran principal étant exportées.",
+        "Pour exporter uniquement la position actuellement affichée des modèles, utiliser « Static export »."
+      ],
+      vigilance:["Avant un export CAD .xml, vérifiez bien la sélection des sous-parties de cinématique à l'écran principal : seule cette sélection sera exportée."],
+      autoeval:["Je sais différencier les 7 modes d'export du menu","Je sais réaliser un export CAD .xml en sélectionnant les bonnes sous-parties"]
+    },
+    {
+      id:18, title:"Enregistrer l'écran, capturer et comparer des consultations", duree:"15 min", niveau:"Intermédiaire",
+      objectif:"Utiliser les outils de capture et de comparaison pour documenter et illustrer une consultation.",
+      prerequis:["Une consultation est ouverte"],
+      etapes:[
+        "Ouvrir le dossier des enregistrements d'écran pour retrouver vos fichiers.",
+        "Lancer l'enregistreur d'écran pour filmer votre interaction avec l'interface : le fichier vidéo est enregistré au format mp4.",
+        "Utiliser la capture d'écran pour enregistrer une image fixe de la scène au format jpeg.",
+        "Activer la vue partagée (Split view) pour comparer deux consultations d'un même patient (suivi de l'évolution du traitement) ou de deux patients différents (patient sain / patient non sain).",
+        "Depuis la vue partagée, capturer également des instantanés (snapshots) au format jpeg.",
+        "Partager la vidéo mp4 avec l'équipe de traitement pour faciliter la communication, ou avec le support MODJAW pour signaler un problème précis."
+      ],
+      vigilance:["Pensez à joindre systématiquement une capture vidéo au support MODJAW lorsque vous décrivez un problème d'affichage : cela accélère grandement le diagnostic."],
+      autoeval:["Je sais enregistrer une vidéo de l'écran et la retrouver","Je sais faire une capture d'écran","Je sais comparer deux consultations en Split view"]
+    }
+  ]
+},
+{
+  name:"Plateforme SPHERE",
+  tps:[
+    {
+      id:19, title:"Découvrir la plateforme collaborative SPHERE", duree:"15 min", niveau:"Intermédiaire",
+      objectif:"Comprendre le rôle de SPHERE et se connecter à la plateforme depuis TWIM.",
+      prerequis:["Disposer d'identifiants TWIM valides"],
+      etapes:[
+        "Depuis TWIM, ouvrir SPHERE, la plateforme de collaboration en ligne développée avec la technologie 4D.",
+        "Se connecter à votre compte SPHERE en utilisant vos identifiants TWIM.",
+        "Repérer les quatre fonctionnalités disponibles pour chaque consultation : Crop motion, Generate motion, Set new bite et Export/Download data.",
+        "Identifier les deux workflows proposés par SPHERE : le workflow Restauration et le workflow Diagnostic & TMD.",
+        "Ouvrir une consultation existante depuis SPHERE pour explorer l'interface collaborative avec le laboratoire dentaire."
+      ],
+      vigilance:["SPHERE remplace en partie le montage sur articulateur virtuel réalisé habituellement dans le logiciel de CAO : gardez cela en tête pour situer SPHERE dans votre flux de travail global."],
+      autoeval:["Je sais me connecter à SPHERE avec mes identifiants TWIM","Je sais citer les 4 fonctionnalités disponibles par consultation","Je sais différencier les 2 workflows proposés"]
+    },
+    {
+      id:20, title:"Workflow Restauration : de la prise de mouvement à l'envoi au laboratoire", duree:"30 min", niveau:"Avancé",
+      objectif:"Dérouler le protocole complet du workflow Restauration, de l'enregistrement des mouvements jusqu'au partage des données prêtes à concevoir.",
+      prerequis:["Le patient est installé et prêt pour l'enregistrement des mouvements"],
+      etapes:[
+        "Enregistrer les six mouvements requis : propulsion, laterotrusion gauche, laterotrusion droite, ouverture-fermeture, parole et mastication (la relation centrée est optionnelle).",
+        "Vérifier la qualité de chaque enregistrement avant de passer au mouvement suivant.",
+        "Utiliser le report digital enrichi de l'axe optimisé pour transférer objectivement les données biofonctionnelles vers un logiciel externe.",
+        "Partager la consultation au laboratoire en un clic via SPHERE, ou ouvrir directement la consultation dans SPHERE.",
+        "Dans SPHERE, utiliser la fonction CROP motion pour sélectionner les séquences de mouvement pertinentes pour la conception, passant ainsi des données brutes aux données prêtes à concevoir en un clic.",
+        "Utiliser SET NEW BITE - Option 1 (sans wax-up) pour vérifier les paramètres fonctionnels (overbite/overjet) et rechercher la zone verte de validation.",
+        "Ou utiliser SET NEW BITE - Option 2 (avec wax-up) pour valider la dimension verticale d'occlusion à l'aide d'un wax-up fonctionnel/esthétique.",
+        "Transmettre les données validées au logiciel de CAO/CFAO pour la conception de la restauration."
+      ],
+      vigilance:["Si l'option 1 (sans wax-up) ne permet pas d'atteindre la zone verte, envisagez l'option 2 avec wax-up avant de conclure à une incompatibilité fonctionnelle."],
+      autoeval:["Je sais enregistrer les 6 mouvements du workflow Restauration","Je sais utiliser CROP motion dans SPHERE","Je sais utiliser les 2 options de SET NEW BITE"]
+    },
+    {
+      id:21, title:"Workflow Diagnostic & TMD : générer une nouvelle position mandibulaire", duree:"30 min", niveau:"Avancé",
+      objectif:"Dérouler le protocole complet du workflow Diagnostic & TMD, de l'enregistrement des mouvements jusqu'au téléchargement des données prêtes à concevoir.",
+      prerequis:["Le patient est installé et prêt pour l'enregistrement des mouvements"],
+      etapes:[
+        "Enregistrer les sept mouvements requis : propulsion, laterotrusion gauche, laterotrusion droite, ouverture-fermeture, parole, mastication et relation centrée (recommandée pour ce workflow).",
+        "Définir une nouvelle position mandibulaire en combinant l'axe charnière et la fonction OVD Shift.",
+        "Dans SPHERE, sélectionner la consultation correspondant à la nouvelle position mandibulaire (consultation OVD).",
+        "Utiliser la fonction GENERATE motion pour générer une nouvelle bibliothèque de mouvements « idéaux » pour cette consultation : cette étape remplace le montage sur articulateur virtuel dans le logiciel de CAO.",
+        "Vérifier la simulation du mouvement sur l'articulateur virtuel.",
+        "Utiliser DOWNLOAD DATA pour télécharger les données prêtes à concevoir vers votre logiciel de CAO/CFAO."
+      ],
+      vigilance:["La relation centrée, recommandée dans ce workflow, améliore la fiabilité du calcul de la nouvelle position mandibulaire : ne la négligez pas si le cas s'y prête."],
+      autoeval:["Je sais enregistrer les 7 mouvements du workflow Diagnostic & TMD","Je sais utiliser GENERATE motion dans SPHERE","Je sais télécharger les données prêtes à concevoir"]
+    }
+  ]
+}
+];
+
+// Flatten TP list with module reference
+const ALL_TPS = [];
+MODULES.forEach(m => m.tps.forEach(tp => { tp.moduleName = m.name; ALL_TPS.push(tp); }));
+
+// ---------- State ----------
+const STORAGE_KEY = "modjaw_twim_cahier_progress_v1";
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { checks:{}, sign:{name:"",date:"",trainer:""} };
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function checkKey(tpId, idx){ return tpId+":"+idx; }
+function isTpDone(tp){
+  return tp.autoeval.every((_,idx) => !!state.checks[checkKey(tp.id, idx)]);
+}
+function tpDoneCount(tp){
+  return tp.autoeval.reduce((n,_,idx)=> n + (state.checks[checkKey(tp.id,idx)]?1:0), 0);
+}
+function countDoneTps(){
+  return ALL_TPS.filter(isTpDone).length;
+}
+
+// ---------- Sidebar build ----------
+const tplistEl = document.getElementById('tplist');
+function niveauClass(niveau){
+  if(niveau === "Débutant") return "niveau-debutant";
+  if(niveau === "Intermédiaire") return "niveau-intermediaire";
+  return "niveau-avance";
+}
+
+function buildSidebar(){
+  tplistEl.innerHTML = "";
+  MODULES.forEach(mod => {
+    const block = document.createElement('div');
+    block.className = "module-block";
+    const title = document.createElement('div');
+    title.className = "module-title";
+    title.textContent = mod.name;
+    block.appendChild(title);
+    mod.tps.forEach(tp => {
+      const btn = document.createElement('button');
+      btn.className = "tp-item";
+      btn.dataset.tpId = tp.id;
+      btn.innerHTML = `<span class="tp-num mono">${String(tp.id).padStart(2,'0')}</span><span class="tp-name">${tp.title}</span><span class="tick">✓</span>`;
+      btn.addEventListener('click', () => showTp(tp.id));
+      block.appendChild(btn);
+    });
+    tplistEl.appendChild(block);
+  });
+}
+
+function refreshSidebarState(activeId){
+  document.querySelectorAll('.tp-item').forEach(btn => {
+    const id = parseInt(btn.dataset.tpId,10);
+    const tp = ALL_TPS.find(t=>t.id===id);
+    btn.classList.toggle('done', isTpDone(tp));
+    btn.classList.toggle('active', id === activeId);
+  });
+  const done = countDoneTps();
+  document.getElementById('globalCount').textContent = done + " / " + ALL_TPS.length;
+  const gauge = document.getElementById('globalGauge');
+  gauge.innerHTML = "";
+  ALL_TPS.forEach(tp => {
+    const seg = document.createElement('div');
+    seg.className = "gauge-seg" + (isTpDone(tp) ? " done" : "");
+    gauge.appendChild(seg);
+  });
+}
+
+// ---------- Views ----------
+const views = {
+  home: document.getElementById('view-home'),
+  tp: document.getElementById('view-tp'),
+  synth: document.getElementById('view-synth')
+};
+function showView(name){
+  Object.values(views).forEach(v=>v.classList.remove('active'));
+  views[name].classList.add('active');
+  window.scrollTo({top:0, behavior:'instant' in window ? 'instant':'auto'});
+}
+
+// ---------- Home ----------
+function buildHome(){
+  const wrap = document.getElementById('modulesOverview');
+  wrap.innerHTML = "";
+  MODULES.forEach(mod => {
+    const row = document.createElement('div');
+    row.className = "module-row";
+    const doneCount = mod.tps.filter(isTpDone).length;
+    const pct = Math.round((doneCount/mod.tps.length)*100);
+    row.innerHTML = `
+      <div class="m-title">
+        <div class="name">${mod.name}</div>
+        <div class="count">${doneCount} / ${mod.tps.length} TP validés</div>
+      </div>
+      <div class="m-gauge"><div style="width:${pct}%"></div></div>
+      <div class="m-arrow">→</div>
+    `;
+    row.addEventListener('click', () => showTp(mod.tps[0].id));
+    wrap.appendChild(row);
+  });
+}
+
+// ---------- TP detail ----------
+let currentTpId = null;
+function showTp(id){
+  const tp = ALL_TPS.find(t=>t.id===id);
+  if(!tp) return;
+  currentTpId = id;
+  showView('tp');
+
+  document.getElementById('tpCrumb').textContent = tp.moduleName + " · TP " + tp.id + " / " + ALL_TPS.length;
+  document.getElementById('tpTitle').textContent = "TP " + tp.id + " — " + tp.title;
+  document.getElementById('tpBadges').innerHTML = `
+    <span class="badge duree">⏱ ${tp.duree}</span>
+    <span class="badge ${niveauClass(tp.niveau)}">${tp.niveau}</span>
+  `;
+  document.getElementById('tpObjectif').textContent = tp.objectif;
+
+  const prereqEl = document.getElementById('tpPrereq');
+  prereqEl.innerHTML = tp.prerequis.map(p => `<li>${p}</li>`).join('');
+
+  const etapesEl = document.getElementById('tpEtapes');
+  etapesEl.innerHTML = tp.etapes.map(e => `<li>${e}</li>`).join('');
+
+  const vigCard = document.getElementById('tpVigilanceCard');
+  const vigEl = document.getElementById('tpVigilance');
+  if(tp.vigilance && tp.vigilance.length){
+    vigCard.style.display = "";
+    vigEl.innerHTML = tp.vigilance.map(v => `<li>${v}</li>`).join('');
+  } else {
+    vigCard.style.display = "none";
+  }
+
+  const checklistEl = document.getElementById('tpChecklist');
+  checklistEl.innerHTML = "";
+  tp.autoeval.forEach((txt, idx) => {
+    const key = checkKey(tp.id, idx);
+    const row = document.createElement('label');
+    row.className = "check-row";
+    row.innerHTML = `
+      <input type="checkbox" ${state.checks[key] ? 'checked':''} data-key="${key}">
+      <span class="checkbox-vis">${CHECK_ICON}</span>
+      <span class="txt">${txt}</span>
+    `;
+    const input = row.querySelector('input');
+    input.addEventListener('change', () => {
+      state.checks[key] = input.checked;
+      saveState();
+      refreshSidebarState(currentTpId);
+      updateBanner(tp);
+    });
+    checklistEl.appendChild(row);
+  });
+  updateBanner(tp);
+
+  const idx = ALL_TPS.findIndex(t=>t.id===id);
+  const prevBtn = document.getElementById('btnPrev');
+  const nextBtn = document.getElementById('btnNext');
+  prevBtn.disabled = idx === 0;
+  nextBtn.disabled = idx === ALL_TPS.length - 1;
+  prevBtn.onclick = () => { if(idx>0) showTp(ALL_TPS[idx-1].id); };
+  nextBtn.onclick = () => { if(idx<ALL_TPS.length-1) showTp(ALL_TPS[idx+1].id); };
+  nextBtn.textContent = (idx === ALL_TPS.length-1) ? "Voir la fiche de synthèse →" : "TP suivant →";
+  if(idx === ALL_TPS.length-1){ nextBtn.disabled=false; nextBtn.onclick = showSynth; }
+
+  refreshSidebarState(id);
+}
+
+function updateBanner(tp){
+  document.getElementById('tpBanner').style.display = isTpDone(tp) ? "flex" : "none";
+}
+
+// ---------- Synthesis ----------
+function showSynth(){
+  showView('synth');
+  const body = document.getElementById('synthBody');
+  body.innerHTML = "";
+  ALL_TPS.forEach(tp => {
+    const tr = document.createElement('tr');
+    tr.className = "clickable";
+    const done = isTpDone(tp);
+    tr.innerHTML = `
+      <td class="num mono">${String(tp.id).padStart(2,'0')}</td>
+      <td>${tp.title}</td>
+      <td class="stat"><span class="stat-pill ${done?'done':''}">${done ? CHECK_ICON.replace('white','white') : ''}</span></td>
+    `;
+    tr.addEventListener('click', () => showTp(tp.id));
+    body.appendChild(tr);
+  });
+  document.getElementById('signName').value = state.sign.name || "";
+  document.getElementById('signDate').value = state.sign.date || "";
+  document.getElementById('signTrainer').value = state.sign.trainer || "";
+  refreshSidebarState(null);
+}
+
+['signName','signDate','signTrainer'].forEach(id => {
+  document.getElementById(id).addEventListener('input', (e) => {
+    const map = {signName:'name', signDate:'date', signTrainer:'trainer'};
+    state.sign[map[id]] = e.target.value;
+    saveState();
+  });
+});
+
+// ---------- Nav buttons ----------
+document.getElementById('btnHome').addEventListener('click', () => { buildHome(); showView('home'); refreshSidebarState(null); });
+document.getElementById('btnSynth').addEventListener('click', showSynth);
+document.getElementById('btnReset').addEventListener('click', () => {
+  if(confirm("Réinitialiser toute votre progression sur les 21 TP ?")){
+    state = { checks:{}, sign:{name:"",date:"",trainer:""} };
+    saveState();
+    buildHome();
+    refreshSidebarState(null);
+    showView('home');
+  }
+});
+
+// ---------- Init ----------
+buildSidebar();
+buildHome();
+refreshSidebarState(null);
+showView('home');
+</script>
+</body>
+</html>
